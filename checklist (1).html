@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>다크패턴 방지 체크리스트</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0f0f0f;
+    --card: #1a1a1a;
+    --border: #2a2a2a;
+    --accent1: #ff3c3c;
+    --accent2: #ff8c00;
+    --accent3: #00d4aa;
+    --accent4: #6c63ff;
+    --text: #f0f0f0;
+    --text-muted: #888;
+    --check-bg: #1f1f1f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  .noise {
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  .container {
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+    padding-top: 8px;
+  }
+
+  .header .label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent1);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .header h1 {
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+
+  .header h1 span {
+    color: var(--accent1);
+  }
+
+  .header p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 10px;
+    line-height: 1.6;
+  }
+
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 24px 0;
+  }
+
+  /* SECTION */
+  .section {
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .section:has(.item input:checked) {
+    border-color: #2a2a2a;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .section-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .section-body {
+    background: var(--check-bg);
+    padding: 4px 0;
+  }
+
+  /* ITEM */
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    position: relative;
+  }
+
+  .item:last-child { border-bottom: none; }
+  .item:hover { background: rgba(255,255,255,0.03); }
+  .item:active { background: rgba(255,255,255,0.06); }
+
+  .item input[type="checkbox"] {
+    display: none;
+  }
+
+  .check-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid #333;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+  }
+
+  .check-box::after {
+    content: '';
+    width: 5px;
+    height: 9px;
+    border-right: 2.5px solid white;
+    border-bottom: 2.5px solid white;
+    transform: rotate(45deg) scale(0) translateY(-1px);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .item input:checked ~ .check-box {
+    border-color: transparent;
+    transform: scale(1.05);
+  }
+
+  .item input:checked ~ .check-box::after {
+    transform: rotate(45deg) scale(1) translateY(-1px);
+  }
+
+  .item input:checked ~ .item-text {
+    opacity: 0.4;
+    text-decoration: line-through;
+    text-decoration-color: rgba(255,255,255,0.2);
+  }
+
+  .item-text {
+    font-size: 14px;
+    line-height: 1.5;
+    transition: opacity 0.2s, text-decoration 0.2s;
+    flex: 1;
+  }
+
+  .item-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    display: block;
+  }
+
+  /* COLOR VARIANTS */
+  .s1 .section-icon { background: rgba(255, 60, 60, 0.15); }
+  .s1 .section-title { color: var(--accent1); }
+  .s1 .item input:checked ~ .check-box { background: var(--accent1); }
+
+  .s2 .section-icon { background: rgba(255, 140, 0, 0.15); }
+  .s2 .section-title { color: var(--accent2); }
+  .s2 .item input:checked ~ .check-box { background: var(--accent2); }
+
+  .s3 .section-icon { background: rgba(0, 212, 170, 0.15); }
+  .s3 .section-title { color: var(--accent3); }
+  .s3 .item input:checked ~ .check-box { background: var(--accent3); }
+
+  .s4 .section-icon { background: rgba(108, 99, 255, 0.15); }
+  .s4 .section-title { color: var(--accent4); }
+  .s4 .item input:checked ~ .check-box { background: var(--accent4); }
+
+  /* PROGRESS */
+  .progress-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+  }
+
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .progress-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .progress-count {
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent3);
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent3), var(--accent4));
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.4s cubic-bezier(0.34, 1.2, 0.64, 1);
+  }
+
+  /* COMPLETE STATE */
+  .complete-msg {
+    display: none;
+    text-align: center;
+    padding: 20px;
+    background: rgba(0, 212, 170, 0.08);
+    border: 1px solid rgba(0, 212, 170, 0.2);
+    border-radius: 16px;
+    margin-bottom: 20px;
+  }
+
+  .complete-msg.show { display: block; }
+
+  .complete-msg .emoji { font-size: 32px; margin-bottom: 8px; }
+  .complete-msg p { font-size: 14px; color: var(--accent3); font-weight: 700; }
+  .complete-msg span { font-size: 12px; color: var(--text-muted); margin-top: 4px; display: block; }
+
+  /* RESET */
+  .reset-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text-muted);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+
+  .reset-btn:hover {
+    border-color: #444;
+    color: var(--text);
+    background: rgba(255,255,255,0.03);
+  }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .footer p {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.8;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .footer strong {
+    color: var(--accent1);
+  }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<div class="container">
+
+  <div class="header">
+    <span class="label">Dark Pattern Defense</span>
+    <h1>다크패턴 방지<br><span>쇼핑 체크리스트</span></h1>
+    <p>결제 전, 가입 전, 해지 전<br>이것만 확인하면 당하지 않는다</p>
+  </div>
+
+  <!-- 진행 현황 -->
+  <div class="progress-wrap">
+    <div class="progress-top">
+      <span class="progress-label">PROGRESS</span>
+      <span class="progress-count" id="count">0 / 10</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="fill"></div>
+    </div>
+  </div>
+
+  <!-- 완료 메시지 -->
+  <div class="complete-msg" id="complete">
+    <div class="emoji">🛡️</div>
+    <p>완벽해요! 다크패턴 완전 방어!</p>
+    <span>오늘의 소비는 내가 결정한 소비예요</span>
+  </div>
+
+  <!-- 섹션 1 -->
+  <div class="section s1">
+    <div class="section-header">
+      <div class="section-icon">🔔</div>
+      <div>
+        <div class="section-title">구독 · 무료체험 가입할 때</div>
+        <div class="section-sub">숨은 갱신 방지</div>
+      </div>
+    </div>
+    <div class="section-body">
+      <label class="item">
+        <input type="checkbox" class="cb">
+        <div class="check-box"></div>
+        <div class="item-text">
+          무료체험 종료일을 캘린더에 알람으로 등록했나요?
+          <span class="item-sub">종료 3일 전으로 설정 추천</span>
+        </div>
+      </label>
+      <label class="item">
+        <input type="checkbox" class="cb">
+        <div class="check-box"></div>
+        <div class="item-text">
+          내 정기결제 목록을 최근에 확인했나요?
+          <span class="item-sub">아이폰: 설정→Apple ID→구독 / 안드로이드: 플레이스토어→결제 및 정기결제</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <!-- 섹션 2 -->
+  <div class="section s2">
+    <div class="section-header">
+      <div class="section-icon">💳</div>
+      <div>
+        <div class="section-title">결제 버튼 누르기 직전에</div>
+        <div class="section-sub">순차적 가격책정 · 특정선택요구 방지</div>
+      </div>
+    </div>
+    <div class="section-body">
+      <label class="item">
+        <input type="checkbox" class="cb">
+        <div class="check-box"></div>
+        <div class="item-text">
+          처음 본 가격과 지금 최종 금액이 같나요?
+          <span class="item-sub">다르면 어떤 항목이 추가됐는지 확인</span>
+        </div>
+      </label>
+      <label class="item">
+        <input type="checkbox" class="cb">
+        <div class="check-box"></div>
+        <div class="item-text">
+          스크롤 끝까지 내려서 미리 체크된 항목이 없나요?
+          <span class="item-sub">보험, 멤버십, 기부금 자동 체크 주의</span>
+        </div>
+      </label>
+      <label class="item">
+        <input type="checkbox" class="cb">
+        <div class="check-box"></div>
+        <div class="item-text">
+          상세페이지에서 '반품' 키워드를 검색해봤나요?
+          <span class="item-sub">해외배송 반품비가 상품가보다 비쌀 수 있음</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <!-- 섹션 3 -->
+  <div class="section s3">
+    <div class="section-header">
+      <div class="section-icon">⏱️</div>
+      <div>
+        <div class="section-title">타이머 · 할인 문구가 보일 때</div>
+        <div class="section-sub">압박성 마케팅 방지</div>
+      </div>
+    </div>
+    <div class="section-body">
+      <label class="item">
+        <input type="checkbox" class="cb">
+        <div class="check-box"></div>
+        <div class="item-text">
+          오늘 이걸 사러 들어온 건가요, 보다가 발견한 건가요?
+          <span class="item-sub">보다가 발견했다면 장바구니에 담고 하루 기다리기</span>
+        </div>
+      </label>
+      <label class="item">
+        <input type="checkbox" class="cb">
+        <div class="check-box"></div>
+        <div class="item-text">
+          지금 이 감정이 '필요'인가요, '불안'인가요?
+          <span class="item-sub">타이머가 만든 긴박감인지 스스로에게 물어보기</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <!-- 섹션 4 -->
+  <div class="section s4">
+    <div class="section-header">
+      <div class="section-icon">🚪</div>
+      <div>
+        <div class="section-title">해지 · 탈퇴할 때</div>
+        <div class="section-sub">잘못된 계층구조 방지</div>
+      </div>
+    </div>
+    <div class="section-body">
+      <label class="item">
+        <input type="checkbox" class="cb">
+        <div class="check-box"></div>
+        <div class="item-text">
+          고객센터 검색창에 '해지' 또는 '탈퇴'를 검색해봤나요?
+          <span class="item-sub">메뉴 헤매지 말고 검색창 바로 활용</span>
+        </div>
+      </label>
+      <label class="item">
+        <input type="checkbox" class="cb">
+        <div class="check-box"></div>
+        <div class="item-text">
+          작고 흐린 버튼도 꼼꼼히 읽어봤나요?
+          <span class="item-sub">크고 화려한 버튼 = 기업에게 유리한 선택</span>
+        </div>
+      </label>
+      <label class="item">
+        <input type="checkbox" class="cb">
+        <div class="check-box"></div>
+        <div class="item-text">
+          "정말 떠나실 건가요?" 같은 감정 자극 문구에 흔들리지 않았나요?
+          <span class="item-sub">컨펌셰이밍 — 일부러 죄책감 들게 만드는 문구예요</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <button class="reset-btn" id="reset">↺ 체크리스트 초기화</button>
+
+  <div class="footer">
+    <p><strong>DARK PATTERN DEFENSE</strong><br>
+    알면 피할 수 있습니다<br>
+    딱 3초만 투자하세요</p>
+  </div>
+
+</div>
+
+<script>
+  const checkboxes = document.querySelectorAll('.cb');
+  const fill = document.getElementById('fill');
+  const count = document.getElementById('count');
+  const complete = document.getElementById('complete');
+  const total = checkboxes.length;
+
+  function update() {
+    const checked = [...checkboxes].filter(c => c.checked).length;
+    const pct = (checked / total) * 100;
+    fill.style.width = pct + '%';
+    count.textContent = checked + ' / ' + total;
+    complete.classList.toggle('show', checked === total);
+  }
+
+  checkboxes.forEach(cb => cb.addEventListener('change', update));
+
+  document.getElementById('reset').addEventListener('click', () => {
+    checkboxes.forEach(cb => cb.checked = false);
+    update();
+  });
+
+  update();
+</script>
+</body>
+</html>
